@@ -6,7 +6,7 @@ Light theme, sender avatars, tags & conversation styling.
 
 A light, lime-accented workspace for Thunderbird. Recognize the sender, see what matters, and keep your mail where it already lives.
 
-**Thunderbird 157.x · Public beta candidate · MPL-2.0**  
+**Lime Mail Cards 0.5.10 · Milk & Lime 0.1.1 · MPL-2.0**  
 [Русский](README.ru.md) · [Quick start](#quick-start) · [Avatars](#faces-for-people-icons-for-services) · [Privacy](lime-mail-cards/PRIVACY.md) · [Validation](docs/VALIDATION.md)
 
 ![Milk & Lime with Lime Mail Cards and optional Conversations: sender images, visible tags and a three-message conversation](docs/screenshots/conversations-en.png)
@@ -16,8 +16,8 @@ A light, lime-accented workspace for Thunderbird. Recognize the sender, see what
 ## Less searching. More context.
 
 - **Know who wrote.** Contact photos, your own sender or domain images, and initials as a fallback.
-- **See the next action.** Native tags become readable chips. Assign them from a message row; remove them with a click.
-- **Catch up without opening everything.** Local previews and collapsed-thread summaries surface the latest message.
+- **See the next action.** Native tags become readable chips. Assign them from a message row; remove them with a click. Collapsed threads show tags from unread messages, or from the latest message when all are read. The remove button changes only those messages.
+- **Catch up without opening everything.** Collapsed-thread summaries show the earliest unread message, or the latest when all are read. Clicking leaves the thread collapsed; Conversations handles navigation to unread messages in the reader.
 - **Keep the useful details.** Unread messages stand out. Dates, stars and thread counts stay within reach.
 - **Make room your way.** Tags replace the preview by default; switch on a separate tag row if you want both.
 - **One consistent look.** Soft panels, graphite text, lime accents and green links. Styling ships inside the extension.
@@ -45,10 +45,10 @@ The theme alone changes colors, not the layout or message-list features.
 
 ## Quick start
 
-**This is a local beta candidate, not a published release.** Build the packages below, or use a trusted XPI supplied by the maintainer. There is no store approval or public download link claimed here.
+Download both XPI files from [GitHub Releases](https://github.com/rayout/thunderbird-milk-and-lime/releases/tag/v0.5.10).
 
 1. In Thunderbird, open **Add-ons and Themes → gear → Install Add-on From File**.
-2. Install `milk-lime-theme-0.1.0.xpi` and `lime-mail-cards-0.3.0.xpi`.
+2. Install `milk-lime-theme-0.1.1.xpi` and `lime-mail-cards-0.5.10.xpi`.
 3. Use the **vertical layout** and **three-line Cards View** for the reference layout.
 4. Open Lime Mail Cards settings to configure tag placement and sender images.
 5. Optionally install Conversations from its own listing and review its permissions.
@@ -82,7 +82,7 @@ Read the [privacy policy](lime-mail-cards/PRIVACY.md).
 
 ## Compatibility and boundaries
 
-Validated locally on **Ubuntu with Thunderbird 157.0.1**. The Conversations screenshots use **4.3.16**. Declared support is limited to Thunderbird 157.x.
+Validated locally on **Ubuntu with Thunderbird 160.0**. The Conversations screenshots use **4.3.16**. Local packages have no upper version limit. Future internal API changes may still require fixes.
 
 Internal UI changes may require an update. Windows/macOS, screen readers, large production folders and encrypted-mail workflows still need validation. Some email-author colors are intentionally preserved; green links are not a promise to recolor every HTML message.
 
@@ -94,7 +94,7 @@ Requires Node.js 22+, Python 3.9+ and `unzip`.
 
 ```sh
 python3 scripts/build.py
-XPI_FILE="$PWD/dist/lime-mail-cards-0.3.0.xpi" node --test lime-mail-cards/tests/*.test.cjs tests/*.test.cjs
+XPI_FILE="$PWD/dist/lime-mail-cards-0.5.10.xpi" node --test lime-mail-cards/tests/*.test.cjs tests/*.test.cjs
 (cd dist && sha256sum -c SHA256SUMS)
 ```
 
@@ -113,3 +113,14 @@ Small, focused fixes and reproducible compatibility reports are welcome: [report
 Created by **rayout (Alexandr Shapovalov)**. Licensed under [MPL-2.0](LICENSE).
 
 Built for Thunderbird. Conversations is an independent third-party project by its own contributors. This project is not an official Thunderbird or Conversations product.
+
+## Automatic tags
+
+Enable local rules in Cards settings and configure exact sender addresses. Explicit assignments and review requests receive To do, direct mentions receive Personal, and Sentry alerts never automatically receive Important. Only supported generated service events, approved dated newsletters and weekly reports qualify as Noise. Sender lists are empty on a fresh install.
+
+Processing covers the last two months of received mail in working folders and new arrivals. Archives, junk, trash, sent mail and drafts are excluded. Only available local copies are read; a message is reconsidered when its local body becomes available. Read state and location are preserved. Manual tag removals persist and manual additions remain untouched. Hover an automatic tag to see its reason.
+
+The timeline quick filter bar includes **Hide noise**, combined with existing filters while keeping action-tagged mail visible. Leaving the timeline clears this condition.
+
+
+Local Feed, Important and Needs attention searches operate on original messages and show a rolling 30 days. Feed shows every message separately in native Today, Yesterday, Day before yesterday and calendar-date groups. Their cached unread counts update without opening the searches. Right-click a working folder to exclude or restore that folder and all its descendants in Feed only; original folders, Important and Needs attention stay unchanged. Confirmed server search projections are excluded via the local `extensions.limecards.serverSearchFolders` preference (an array of `{uri, kind}`, where kind is important or attention), and hidden only in Thunderbird without changing IMAP subscriptions.

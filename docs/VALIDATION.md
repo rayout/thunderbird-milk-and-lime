@@ -1,5 +1,11 @@
 # Local validation — 2026-10-16
 
+## Lime Mail Cards 0.5.10 and Milk & Lime 0.1.1
+
+Both were active on Ubuntu with Thunderbird 160.0. All 124 functional and packaging tests passed. Each file in both release XPIs was compared byte for byte with the corresponding file in the installed add-on. Installation on macOS has not been tested.
+
+## Earlier checks
+
 Environment: Ubuntu, Thunderbird 157.0.1, Node.js 24, Python 3. Separate local-only test profiles.
 No working account or user profile was modified. No external publication was performed.
 

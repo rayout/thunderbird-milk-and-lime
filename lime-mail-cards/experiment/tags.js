@@ -2,7 +2,7 @@
 var LimeTags = (() => {
   let nextId = 0;
 
-  function create(win, { tagService, label, removeLabel = "Remove tag", removeThreadLabel = removeLabel, headersForRow }) {
+  function create(win, { tagService, label, removeLabel = "Remove tag", removeThreadLabel = removeLabel, headersForRow, reasonForTag }) {
     const doc = win.document;
     const entries = new Map();
     let active = null;
@@ -160,9 +160,11 @@ var LimeTags = (() => {
         const keys = new Set(headers
           ? headers.flatMap(item => item.getStringProperty("keywords").split(" "))
           : (native.getAttribute("tags") || "").split(" "));
-        const tags = tagService.getAllTags().filter(tag => keys.has(tag.key) && tagService.isValidKey(tag.key));
+        const tags = tagService.getAllTags().filter(tag => keys.has(tag.key) && tagService.isValidKey(tag.key) &&
+          (tag.key !== 'noise' || !headers?.length || headers.every(item => item.getStringProperty('keywords').split(' ').includes('noise'))));
+        const reasons = new Map(tags.map(tag => [tag.key, [...new Set((headers || [header]).map(item => reasonForTag?.(item, tag.key)).filter(Boolean))].join('; ')]));
         const removalLabel = headers?.length > 1 ? removeThreadLabel : removeLabel;
-        const signature = JSON.stringify([removalLabel, tags.map(tag => [tag.key, tag.tag, tag.color])]);
+        const signature = JSON.stringify([removalLabel, tags.map(tag => [tag.key, tag.tag, tag.color, reasons.get(tag.key)])]);
         if (signature !== entry.signature) {
           entry.tags.replaceChildren();
           entry.tags.title = tags.map(tag => tag.tag).join(", ");
@@ -188,7 +190,7 @@ var LimeTags = (() => {
             });
             isolate(remove);
             pill.append(name, remove);
-            pill.title = tag.tag;
+            pill.title = tag.tag + (reasons.get(tag.key) ? ': ' + reasons.get(tag.key) : '');
             pill.style.setProperty("--lmc-tag-background", `var(--tag-${win.CSS.escape(tag.key)}-backcolor, ButtonFace)`);
             pill.style.setProperty("--lmc-tag-foreground", `var(--tag-${win.CSS.escape(tag.key)}-forecolor, ButtonText)`);
             entry.tags.append(pill);

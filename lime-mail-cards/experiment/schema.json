@@ -45,7 +45,16 @@
         "name": "setNicknameSenders",
         "type": "function",
         "async": true,
-        "parameters": [{"name": "addresses", "type": "array", "items": {"type": "string"}, "maxItems": 100}]
+        "parameters": [
+          {
+            "name": "addresses",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100
+          }
+        ]
       },
       {
         "name": "getContactPhoto",
@@ -87,6 +96,76 @@
             "type": "integer"
           }
         ]
+      },
+      {
+        "name": "getAutoTagSettings",
+        "type": "function",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "setAutoTagSettings",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "config",
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "gitlabSenders": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200
+              },
+              "redmineSenders": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200
+              },
+              "sentrySenders": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200
+              },
+              "noiseSenders": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200
+              },
+              "newsletterTopics": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200
+              },
+              "aliases": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 200
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "scanAutoTags",
+        "type": "function",
+        "async": true,
+        "parameters": []
       }
     ],
     "events": [

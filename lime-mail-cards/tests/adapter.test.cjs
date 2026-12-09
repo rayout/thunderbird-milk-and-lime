@@ -48,7 +48,7 @@ test('start and stop do not duplicate window listeners and remove their handlers
     unregisterWindowListener:id=>hooks.delete(id),
   };
   scope.ChromeUtils.importESModule=()=>({ExtensionSupport:support});
-  scope.Services={scriptloader:{loadSubScriptWithOptions:(url,options)=>{assert(['moz-extension://test/experiment/cards.js','moz-extension://test/experiment/tags.js','moz-extension://test/experiment/threads.js'].includes(url));assert.equal(options.allowUnsafeURL,true);options.target.LimeCards={attach:()=>()=>{}};}},
+  scope.Services={scriptloader:{loadSubScriptWithOptions:(url,options)=>{assert(['moz-extension://test/experiment/cards.js','moz-extension://test/experiment/tags.js','moz-extension://test/experiment/threads.js','moz-extension://test/experiment/timeline.js','moz-extension://test/experiment/mail-rules.js','moz-extension://test/experiment/autotags.js','moz-extension://test/experiment/noise-filter.js'].includes(url));assert.equal(options.allowUnsafeURL,true);options.target.LimeCards={attach:()=>()=>{}};options.target.LimeTimeline={create:()=>({stop:()=>{}})};options.target.LimeAutoTags={create:()=>({stop(){}})};options.target.LimeNoiseFilter={create:()=>({stop(){}})};}},
     obs:{notifyObservers:()=>{},addObserver:()=>{},removeObserver:()=>{}}};
   const api=new scope.LimeCards();
   const sheets = new Set();
@@ -58,7 +58,7 @@ test('start and stop do not duplicate window listeners and remove their handlers
     USER_SHEET:1,loadAndRegisterSheet:uri=>sheets.add(uri),
     sheetRegistered:uri=>sheets.has(uri),unregisterSheet:uri=>sheets.delete(uri),
   })}};
-  api.extension={id:'test-id',manifest:{version:'0.3.0'},rootURI:{resolve:p=>'file:///addon/'+p},getURL:p=>'moz-extension://test/'+p};
+  api.extension={id:'test-id',localeData:{localizeMessage:key=>key},manifest:{version:'0.3.0'},rootURI:{resolve:p=>'file:///addon/'+p},getURL:p=>'moz-extension://test/'+p};
   api.start({missingPreview:'None'});
   api.start({missingPreview:'None'});
   assert.equal(hooks.size,1);
@@ -99,6 +99,31 @@ test('new mail browsers attach after their own load event and detach cleanly', (
   assert.equal(attached[0],browser.contentWindow);
   api.detachMainWindow(main);
   assert.equal(handlers.size,0);assert.equal(browserHandlers.size,0);
+});
+test('first mail pane attaches when startup creates it after the window load', () => {
+  const observers=new Map(), handlers=new Map(), tabs=[];
+  const previous=scope.Services.obs;
+  scope.Services.obs={addObserver:(fn,topic)=>observers.set(topic,fn),
+    removeObserver:(fn,topic)=>{assert.equal(observers.get(topic),fn);observers.delete(topic);}};
+  const main={document:{getElementById:()=>({tabInfo:tabs})},
+    addEventListener:(name,fn)=>handlers.set(name,fn),removeEventListener:name=>handlers.delete(name)};
+  const api=new scope.LimeCards();
+  api.running=true;api.windows=new Map();api.documents=new Map();
+  const attached=[];api.attachDocument=pane=>attached.push(pane);
+  try {
+    api.attachMainWindow(main);
+    const pane={document:{documentURI:'about:3pane',readyState:'complete'}};
+    tabs.push({chromeBrowser:{contentWindow:pane,addEventListener:()=>{},removeEventListener:()=>{}}});
+    assert.equal(attached.length,0);
+    assert.equal(typeof observers.get('mail-startup-done'),'function');
+    observers.get('mail-startup-done')({});
+    assert.equal(attached.length,0);
+    observers.get('mail-startup-done')(main);
+    assert.equal(attached[0],pane);
+    api.detachMainWindow(main);
+    assert.equal(observers.size,0);
+    assert.equal(handlers.size,0);
+  } finally {scope.Services.obs=previous;}
 });
 test('local index lookup checks message identity and releases results', () => {
   const api=new scope.LimeCards();

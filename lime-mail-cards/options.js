@@ -114,3 +114,70 @@ form.addEventListener('submit', async event => {
   finally { for (const control of form.elements) control.disabled = false; }
 });
 load().catch(() => { status.textContent = messenger.i18n.getMessage("settingError"); });
+
+const autoTagForm = document.getElementById("autoTagForm");
+const autoTagEnabled = document.getElementById("autoTagEnabled");
+const autoTagStatus = document.getElementById("autoTagStatus");
+const autoTagScan = document.getElementById("scanAutoTags");
+const autoTagRefresh = document.getElementById("refreshAutoTags");
+const autoTagFields = ["gitlabSenders", "redmineSenders", "sentrySenders", "noiseSenders", "newsletterTopics", "aliases"];
+let autoTagTimer = null;
+let autoTagClosed = false;
+let autoTagBusy = false;
+let autoTagRunning = false;
+let autoTagLoaded = false;
+
+function autoTagControls() {
+  for (const control of autoTagForm.elements) control.disabled = autoTagBusy || !autoTagLoaded;
+  autoTagScan.disabled = autoTagBusy || !autoTagLoaded || autoTagRunning;
+  autoTagRefresh.disabled = autoTagBusy;
+}
+function showAutoTags(result, fill = false) {
+  if (autoTagClosed) return;
+  if (fill || !autoTagLoaded) {
+    autoTagEnabled.checked = result.config.enabled;
+    for (const key of autoTagFields) document.getElementById("autoTag_" + key).value = result.config[key].join("\n");
+  }
+  autoTagLoaded = true;
+  const progress = result.status;
+  autoTagRunning = progress.running;
+  autoTagStatus.textContent = text(progress.running ? "autoTagRunning" : "autoTagIdle") + " " +
+    messenger.i18n.getMessage("autoTagProgress", [progress.scanned, progress.matched, progress.changed, progress.unavailable, progress.errors].map(String));
+  clearTimeout(autoTagTimer);
+  autoTagTimer = progress.running ? setTimeout(refreshAutoTags, 2000) : null;
+  autoTagControls();
+}
+async function refreshAutoTags() {
+  try { showAutoTags(await messenger.LimeCards.getAutoTagSettings()); }
+  catch {
+    if (autoTagClosed) return;
+    autoTagStatus.textContent = text("settingError");
+    autoTagControls();
+    clearTimeout(autoTagTimer);
+    autoTagTimer = autoTagRunning ? setTimeout(refreshAutoTags, 2000) : null;
+  }
+}
+async function autoTagAction(action, fill = false) {
+  autoTagBusy = true;
+  autoTagControls();
+  try { showAutoTags(await action(), fill); }
+  catch { autoTagStatus.textContent = text("settingError"); }
+  finally { autoTagBusy = false; autoTagControls(); }
+}
+autoTagForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const config = { enabled: autoTagEnabled.checked };
+  for (const key of autoTagFields) config[key] = [...new Set(document.getElementById("autoTag_" + key).value.split(/\r?\n/u).map(value => value.trim()).filter(Boolean))];
+  autoTagAction(async () => {
+    const result = await messenger.LimeCards.setAutoTagSettings(config);
+    status.textContent = text("settingSaved");
+    return result;
+  }, true);
+});
+autoTagScan.addEventListener("click", () => autoTagAction(() => messenger.LimeCards.scanAutoTags()));
+autoTagRefresh.addEventListener("click", refreshAutoTags);
+window.addEventListener("pagehide", () => { autoTagClosed = true; clearTimeout(autoTagTimer); });
+messenger.LimeCards.getAutoTagSettings().then(result => showAutoTags(result, true)).catch(() => {
+  autoTagStatus.textContent = text("settingError");
+  autoTagControls();
+});

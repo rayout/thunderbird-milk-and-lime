@@ -58,7 +58,7 @@
   & .thread-card-icon-info { grid-area: 3 / 3; gap: 3px; align-self: center; }
   & .subject { display: block; font-size: 1rem; line-height: 1.25; font-weight: 400; }
   & .sender { min-inline-size: 0; font-size: .8rem; font-weight: 400; }
-  &[data-properties~="unread"] :is(.sender, .subject) { font-weight: 700; }
+  &.lmc-unread :is(.sender, .subject) { font-weight: 700; }
   & .date { font-size: calc(11rem / 15); font-weight: 400; }
 
   & .lmc-preview {
@@ -190,3 +190,6 @@
     }
   }
 }
+
+/* Server search projections cannot persist message changes over IMAP. */
+[data-lmc-hidden-search] { display: none !important; }

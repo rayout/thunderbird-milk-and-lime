@@ -24,6 +24,27 @@
   <h1>Lime Mail Cards</h1>
   <label><input id="separateTags" type="checkbox" disabled><span data-i18n="separateTagsLabel"></span></label>
   <p data-i18n="separateTagsHelp"></p>
+  <h2 data-i18n="autoTagTitle"></h2>
+  <form id="autoTagForm">
+    <label><input id="autoTagEnabled" type="checkbox" disabled><span data-i18n="autoTagEnabled"></span></label>
+    <p id="autoTagHelp" data-i18n="autoTagHelp"></p>
+    <label for="autoTag_gitlabSenders" data-i18n="autoTag_gitlabSenders"></label>
+    <textarea id="autoTag_gitlabSenders" rows="2" maxlength="32100" aria-describedby="autoTagHelp" disabled></textarea>
+    <label for="autoTag_redmineSenders" data-i18n="autoTag_redmineSenders"></label>
+    <textarea id="autoTag_redmineSenders" rows="2" maxlength="32100" aria-describedby="autoTagHelp" disabled></textarea>
+    <label for="autoTag_sentrySenders" data-i18n="autoTag_sentrySenders"></label>
+    <textarea id="autoTag_sentrySenders" rows="2" maxlength="32100" aria-describedby="autoTagHelp" disabled></textarea>
+    <label for="autoTag_noiseSenders" data-i18n="autoTag_noiseSenders"></label>
+    <textarea id="autoTag_noiseSenders" rows="2" maxlength="32100" aria-describedby="autoTagHelp" disabled></textarea>
+    <label for="autoTag_newsletterTopics" data-i18n="autoTag_newsletterTopics"></label>
+    <textarea id="autoTag_newsletterTopics" rows="2" maxlength="32100" aria-describedby="autoTagHelp" disabled></textarea>
+    <label for="autoTag_aliases" data-i18n="autoTag_aliases"></label>
+    <textarea id="autoTag_aliases" rows="2" maxlength="32100" aria-describedby="autoTagHelp" disabled></textarea>
+    <button id="saveAutoTags" type="submit" disabled data-i18n="saveAutoTags"></button>
+    <button id="scanAutoTags" type="button" disabled data-i18n="scanAutoTags"></button>
+    <button id="refreshAutoTags" type="button" disabled data-i18n="refreshAutoTags"></button>
+  </form>
+  <p id="autoTagStatus" role="status" aria-live="polite"></p>
   <h2 data-i18n="avatarsTitle"></h2>
   <p data-i18n="avatarsHelp"></p>
   <label><input id="onlineAvatars" type="checkbox" disabled><span data-i18n="onlineAvatarsLabel"></span></label>

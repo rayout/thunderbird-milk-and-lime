@@ -50,9 +50,27 @@ var LimeCards = (() => {
     let cancelLookup = null;
     let nativeHeight = null;
     let appliedHeight = null;
-    const observer = new win.MutationObserver(schedule);
+    const observer = new win.MutationObserver(mutations => {
+      // Thunderbird rewrites unchanged card fields when selection changes.
+      if (mutations.some(mutation => {
+        if (mutation.type === "attributes") {
+          const value = mutation.target.getAttribute(mutation.attributeName);
+          if (mutation.oldValue === value) return false;
+          if (mutation.attributeName !== "class" || !["tr", "table"].includes(mutation.target.localName)) return true;
+          const contentClasses = classes => (classes || "").split(/\s+/u)
+            .filter(name => name && !["selected", "current", "all-selected", "some-selected", "multi-selected"].includes(name)).sort().join(" ");
+          return contentClasses(mutation.oldValue) !== contentClasses(value);
+        }
+        if (mutation.type === "characterData") return mutation.oldValue !== mutation.target.data;
+        if ([...mutation.addedNodes, ...mutation.removedNodes].every(node => node.nodeType === 3)) {
+          const text = nodes => Array.from(nodes, node => node.data).join("");
+          return text(mutation.addedNodes) !== text(mutation.removedNodes);
+        }
+        return true;
+      })) schedule();
+    });
     const observe = () => observer.observe(tree, {
-      subtree: true, childList: true, characterData: true, attributes: true,
+      subtree: true, childList: true, characterData: true, characterDataOldValue: true, attributes: true, attributeOldValue: true,
       attributeFilter: ["class", "rows", "data-properties", "id", "aria-label", "tags"],
     });
 
@@ -85,7 +103,7 @@ var LimeCards = (() => {
       tags?.remove(row);
       entry.avatar.remove();
       entry.excerpt.remove();
-      row.classList.remove("lmc-card", "lmc-has-preview");
+      row.classList.remove("lmc-card", "lmc-has-preview", "lmc-unread");
       const descriptions = (row.getAttribute("aria-describedby") || "").split(/\s+/u)
         .filter(id => id && id !== entry.excerpt.id);
       if (descriptions.length) row.setAttribute("aria-describedby", descriptions.join(" "));
@@ -177,6 +195,7 @@ var LimeCards = (() => {
             entry = { avatar, excerpt };
             entries.set(row, entry);
           }
+          row.classList.toggle("lmc-unread", data.unread === true);
           renderSummary(row, entry, data);
           const letters = initials(data.displayName, data.address);
           const image = getAvatar?.(data.avatarKey || data.address) || "";

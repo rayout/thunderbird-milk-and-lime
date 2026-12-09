@@ -25,6 +25,7 @@ async function exercise() {
   const has = (header,key) => header.getStringProperty('keywords').split(' ').includes(key);
   try {
     for (const h of headers) folder.removeKeywordsFromMessages([h], h.getStringProperty('keywords'));
+    headers.forEach(h => h.markRead(true));
     first.setStringProperty('preview','First message preview');
     last.setStringProperty('preview','Latest message preview');
     last.author = 'Newest Sender <newest@example.invalid>';
@@ -41,13 +42,13 @@ async function exercise() {
     check('collapsed card shows latest time', rowFor(first).querySelector('.date').textContent.includes(':32'));
     folder.addKeywordsToMessages([first,last],tagA.key);
     folder.addKeywordsToMessages([second],tagB.key);
-    await wait(() => rowFor(first)?.querySelector('.lmc-tags')?.textContent.includes(tagB.tag));
-    check('hidden reply tags update collapsed summary', rowFor(first).querySelector('.lmc-tags').textContent.includes(tagA.tag));
+    await wait(() => rowFor(first)?.querySelector('.lmc-tags')?.textContent.includes(tagA.tag));
+    check('all-read summary excludes earlier reply tags', !rowFor(first).querySelector('.lmc-tags').textContent.includes(tagB.tag));
     const pill = [...rowFor(first).querySelectorAll('.lmc-tag')].find(p => p.textContent === tagA.tag);
     pill.querySelector('.lmc-tag-remove').click();
-    await wait(() => !has(first,tagA.key) && !has(last,tagA.key));
-    check('summary cross removes selected tag from entire thread only', has(second,tagB.key));
-    check('summary cross preserves selection, read and starred state', pane.threadTree.selectedIndex === -1 && headers.every((h,i) => h.isRead === originals[i].read && h.isFlagged === originals[i].flagged));
+    await wait(() => !has(last,tagA.key));
+    check('all-read summary cross changes only latest message', has(first,tagA.key) && has(second,tagB.key));
+    check('summary cross preserves selection, read and starred state', pane.threadTree.selectedIndex === -1 && headers.every((h,i) => h.isRead && h.isFlagged === originals[i].flagged));
     pane.gDBView.doCommand(Ci.nsMsgViewCommandType.expandAll);
     await wait(() => rowFor(second)?.querySelector('.lmc-tag-remove'));
     check('expanded root restores own subject and preview', !rowFor(first).querySelector('.subject').textContent.startsWith('Re: ') && rowFor(first).querySelector('.lmc-preview').textContent === 'First message preview');
@@ -66,6 +67,7 @@ async function exercise() {
       if(originals[i].keywords) folder.addKeywordsToMessages([h],originals[i].keywords);
       h.setStringProperty('preview',originals[i].preview);
       h.author = originals[i].author;
+      h.markRead(originals[i].read);
     }
     pane.gViewWrapper.showThreaded = wasThreaded;
     pane.displayFolder(previousFolder);

@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CARDS = [
     'manifest.json', 'avatars.js', 'background.js', 'options.html', 'options.js',
     'experiment/api.js', 'experiment/cards.js', 'experiment/cards.css',
-    'experiment/tags.js', 'experiment/threads.js', 'experiment/schema.json',
+    'experiment/tags.js', 'experiment/threads.js', 'experiment/timeline.js', 'experiment/mail-rules.js', 'experiment/autotags.js', 'experiment/noise-filter.js', 'experiment/schema.json',
     'styles/interface.css', 'styles/content.css',
     '_locales/en/messages.json', '_locales/ru/messages.json', 'LICENSE',
 ]

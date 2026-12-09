@@ -1,9 +1,19 @@
 {
-  "nicknameTitle": {"message": "Псевдонимы контактов"},
-  "nicknameSendersLabel": {"message": "Адреса отправителей уведомлений (по одному в строке)"},
-  "nicknameHelp": {"message": "Только для этих адресов Cards сопоставляет имя отправителя вида Анна (@anna) с локальным контактом, у которого псевдоним — anna, без @. Регистр учитывается; подходящий контакт должен быть один. Фото по точному адресу имеет приоритет. Влияет только на аватар в списке, не на адрес ответа и не подтверждает личность. Пустой список отключает сопоставление. Conversations не меняется."},
-  "saveNicknameSenders": {"message": "Сохранить адреса уведомлений"},
-  "invalidNicknameSenders": {"message": "Введите до 100 полных адресов почты, по одному в строке (не домены и не ссылки)."},
+  "nicknameTitle": {
+    "message": "Псевдонимы контактов"
+  },
+  "nicknameSendersLabel": {
+    "message": "Адреса отправителей уведомлений (по одному в строке)"
+  },
+  "nicknameHelp": {
+    "message": "Только для этих адресов Cards сопоставляет имя отправителя вида Анна (@anna) с локальным контактом, у которого псевдоним — anna, без @. Регистр учитывается; подходящий контакт должен быть один. Фото по точному адресу имеет приоритет. Влияет только на аватар в списке, не на адрес ответа и не подтверждает личность. Пустой список отключает сопоставление. Conversations не меняется."
+  },
+  "saveNicknameSenders": {
+    "message": "Сохранить адреса уведомлений"
+  },
+  "invalidNicknameSenders": {
+    "message": "Введите до 100 полных адресов почты, по одному в строке (не домены и не ссылки)."
+  },
   "extensionName": {
     "message": "Lime Mail Cards"
   },
@@ -20,7 +30,7 @@
     "message": "Снять метку"
   },
   "removeThreadTagLabel": {
-    "message": "Снять метку со всей цепочки"
+    "message": "Снять метку с непрочитанных писем"
   },
   "separateTagsLabel": {
     "message": "Метки отдельной строкой"
@@ -81,5 +91,128 @@
   },
   "avatarRulesLimit": {
     "message": "Достигнут лимит: 100 назначенных картинок. Удалите ненужные."
+  },
+  "timelineName": {
+    "message": "Лента"
+  },
+  "timelineToday": {
+    "message": "Сегодня"
+  },
+  "timelineYesterday": {
+    "message": "Вчера"
+  },
+  "timelineDayBefore": {
+    "message": "Позавчера"
+  },
+  "excludeFolderFromTimeline": {
+    "message": "Исключить из Ленты вместе с подпапками"
+  },
+  "includeFolderInTimeline": {
+    "message": "Вернуть в Ленту вместе с подпапками"
+  },
+  "autoTagTitle": {
+    "message": "Автоматические метки"
+  },
+  "autoTagEnabled": {
+    "message": "Включить автоматические метки"
+  },
+  "autoTagHelp": {
+    "message": "Укажите по одному значению в строке. Отправители — полные адреса почты; имена и @псевдонимы используются для обращений и назначений. Пустые списки не включают правила. Обрабатываются заголовки и доступные локальные копии полученных писем: загрузка писем не запрашивается, письма не отмечаются прочитанными и не перемещаются. Снятая вручную автоматическая метка не вернётся при повторной проверке."
+  },
+  "autoTag_gitlabSenders": {
+    "message": "Отправители GitLab"
+  },
+  "autoTag_redmineSenders": {
+    "message": "Отправители Redmine"
+  },
+  "autoTag_sentrySenders": {
+    "message": "Отправители Sentry"
+  },
+  "autoTag_noiseSenders": {
+    "message": "Отправители рассылок и дайджестов"
+  },
+  "autoTag_newsletterTopics": {
+    "message": "Тематики новостных дайджестов"
+  },
+  "autoTag_aliases": {
+    "message": "Ваши имена и @псевдонимы"
+  },
+  "saveAutoTags": {
+    "message": "Сохранить правила"
+  },
+  "scanAutoTags": {
+    "message": "Проверить последние два месяца"
+  },
+  "refreshAutoTags": {
+    "message": "Обновить состояние"
+  },
+  "autoTagRunning": {
+    "message": "Проверка идёт."
+  },
+  "autoTagIdle": {
+    "message": "Проверка не выполняется."
+  },
+  "autoTagProgress": {
+    "message": "Проверено: $1; совпало: $2; изменено: $3; локальная копия недоступна: $4; ошибок: $5."
+  },
+  "hideNoise": {
+    "message": "Скрыть шум"
+  },
+  "autoTag_noise": {
+    "message": "Шум"
+  },
+  "autoTag_important": {
+    "message": "Важно"
+  },
+  "autoTag_personal": {
+    "message": "Лично"
+  },
+  "autoTag_todo": {
+    "message": "Сделать"
+  },
+  "autoReason_gitlab_review_requested": {
+    "message": "Запрошено ревью в GitLab"
+  },
+  "autoReason_gitlab_assigned": {
+    "message": "Назначение в GitLab"
+  },
+  "autoReason_gitlab_mentioned": {
+    "message": "Личное упоминание в GitLab"
+  },
+  "autoReason_gitlab_milestone": {
+    "message": "Смена контрольной точки в GitLab"
+  },
+  "autoReason_gitlab_closed": {
+    "message": "Закрытие задачи или запроса в GitLab"
+  },
+  "autoReason_gitlab_merged": {
+    "message": "Слияние запроса в GitLab"
+  },
+  "autoReason_gitlab_pipeline_success": {
+    "message": "Успешный конвейер GitLab"
+  },
+  "autoReason_redmine_assigned": {
+    "message": "Назначение задачи Redmine"
+  },
+  "autoReason_redmine_mentioned": {
+    "message": "Личное упоминание в Redmine"
+  },
+  "autoReason_redmine_metadata": {
+    "message": "Изменение служебных полей Redmine"
+  },
+  "autoReason_sentry_production_error": {
+    "message": "Ошибка Sentry в рабочей среде"
+  },
+  "autoReason_newsletter_digest": {
+    "message": "Новостной дайджест по выбранной тематике"
+  },
+  "autoReason_sentry_weekly_report": {
+    "message": "Еженедельный отчёт Sentry"
+  },
+  "importantFolderName": {
+    "message": "Важное"
+  },
+  "attentionFolderName": {
+    "message": "Требует внимания"
   }
 }

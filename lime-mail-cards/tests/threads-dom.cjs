@@ -10,19 +10,21 @@ const script=async function(){
     row.index=0;
     const root={subject:'Root',sender:'Alice',date:'Yesterday'};
     const latest={subject:'Re: Latest',sender:'Bob',date:'Today'};
-    const first={key:'f#2',rowKey:'f#1#root',displayName:'Bob',preview:'New preview',nativeSummary:root,summary:latest,headers:[1,2]};
+    const first={unread:true,key:'f#2',rowKey:'f#1#root',displayName:'Bob',preview:'New preview',nativeSummary:root,summary:latest,headers:[1,2]};
     let data=first, passedHeaders;
     const readRow=()=>data;
     const stop=LimeCards.attach(window,{readRow,missingPreview:'None',tags:{render:(r,headers)=>passedHeaders=headers,remove(){},dispose(){}}});
     await tick();
     check('collapsed fields and preview use latest message',row.querySelector('.subject').textContent==='Re: Latest'&&row.querySelector('.sender').textContent==='Bob'&&row.querySelector('.date').textContent==='Today'&&row.querySelector('.lmc-preview').textContent==='New preview');
     check('summary announces latest fields without attributing root status to latest message',row.querySelector('.subject').title==='Re: Latest'&&row.querySelector('.sender').title==='Bob'&&row.getAttribute('aria-label')==='Bob, Today, Re: Latest');
+    check('hidden unread reply highlights the whole row',row.classList.contains('lmc-unread'));
     check('tag renderer receives the whole thread once',passedHeaders===first.headers);
     row.setAttribute('aria-label','Alice, Yesterday, Root, Unread');
     await tick();
     check('late native accessibility update is corrected',row.getAttribute('aria-label')==='Bob, Today, Re: Latest');
-    data={...first,summary:null,key:'f#1',displayName:'Alice',preview:'Old preview',headers:[1]};
+    data={...first,unread:false,summary:null,key:'f#1',displayName:'Alice',preview:'Old preview',headers:[1]};
     row.classList.add('expanded');await tick();
+    check('read expanded root loses unread emphasis',!row.classList.contains('lmc-unread'));
     check('expanded root restores individual values',row.querySelector('.subject').textContent==='Root'&&row.querySelector('.sender').textContent==='Alice'&&row.querySelector('.date').textContent==='Yesterday'&&row.getAttribute('aria-label')==='Alice, Yesterday, Root, Unread'&&passedHeaders.length===1);
     data=first;row.classList.remove('expanded');await tick();
     tree.classList.add('cards-row-compact');await tick();
@@ -36,6 +38,7 @@ const script=async function(){
     check('recycling never restores the previous root',row.querySelector('.subject').textContent==='Other subject'&&row.querySelector('.sender').textContent==='Carol'&&row.getAttribute('aria-label')==='Carol, Tomorrow, Other subject, Read');
     data=first;row.querySelector('.subject').textContent='Root';row.querySelector('.sender').textContent='Alice';row.querySelector('.date').textContent='Yesterday';row.setAttribute('aria-label','Alice, Yesterday, Root, Unread');await tick();
     stop();
+    check('disable removes unread emphasis',!row.classList.contains('lmc-unread'));
     check('disable restores native fields and removes added preview',row.querySelector('.subject').textContent==='Root'&&row.querySelector('.sender').textContent==='Alice'&&row.querySelector('.date').textContent==='Yesterday'&&!row.querySelector('.lmc-preview')&&row.getAttribute('aria-label')==='Alice, Yesterday, Root, Unread');
   }catch(error){check(error.message,false);}
   await fetch('/result',{method:'POST',body:JSON.stringify(results)});

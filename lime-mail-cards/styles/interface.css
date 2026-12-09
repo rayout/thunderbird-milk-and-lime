@@ -328,13 +328,22 @@
     #threadTree[rows="thread-card"][data-lmc-active] .lmc-card {
       & .subject { color: #252b29 !important; }
       & .sender { color: #626c65 !important; }
-      &[data-properties~="unread"] .sender { color: #252b29 !important; }
-      &[data-properties~="unread"] .lmc-avatar {
+      &.lmc-unread .sender { color: #252b29 !important; }
+      &.lmc-unread .lmc-avatar {
         background-color: #e7eddb !important;
         color: #456522 !important;
       }
-      &[data-properties~="unread"]:not(.selected):not(:hover) .card-container {
-        background-color: #ffffff !important;
+      &.children.lmc-unread .thread-card-button {
+        background-color: #d4f55b !important;
+        color: #252b29 !important;
+        border-color: #9fbc46 !important;
+        font-weight: 700 !important;
+      }
+      &.children.lmc-unread .thread-card-button:hover {
+        background-color: #e1fa8a !important;
+      }
+      &.lmc-unread:not(.selected):not(:hover) .card-container {
+        background-color: #eef5d9 !important;
       }
     }
 

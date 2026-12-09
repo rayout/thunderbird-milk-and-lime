@@ -9,6 +9,9 @@ var LimeCards = class extends ExtensionCommon.ExtensionAPI {
       setNicknameSenders: addresses => this.setNicknameSenders(addresses),
       setAvatar: (address, image, generation) => this.setAvatar(address, image, generation),
       resetAvatars: () => this.resetAvatars(),
+      getAutoTagSettings: () => this.autoTags.settings(),
+      setAutoTagSettings: config => this.autoTags.configure(config),
+      scanAutoTags: () => this.autoTags.scan(),
       onAvatarRequest: new ExtensionCommon.EventManager({
         context, name: "LimeCards.onAvatarRequest",
         register: fire => {
@@ -140,7 +143,7 @@ var LimeCards = class extends ExtensionCommon.ExtensionAPI {
       const view = win.gDBView;
       const descriptor = this.threads.describeRow(win, row);
       if (!descriptor) return null;
-      const { root, header, headers, collapsed } = descriptor;
+      const { root, header, headers, tagHeaders, collapsed } = descriptor;
       const senderColumn = win.threadPane?.cardColumns[1] || "correspondentCol";
       const texts = view.cellDataForColumns(row.index, ["subjectCol", senderColumn, "dateCol"], {}, {});
       const nativeSummary = { subject: texts[0], sender: texts[1], date: texts[2] };
@@ -155,7 +158,8 @@ var LimeCards = class extends ExtensionCommon.ExtensionAPI {
         displayName: summary?.sender ?? nativeSummary.sender,
         address: this.correspondentAddress(header, senderColumn),
         avatarKey: this.avatarIdentity(header, senderColumn),
-        headers,
+        headers: tagHeaders,
+        unread: headers.some(message => message.isRead === false),
         nativeSummary,
         summary,
         preview,
@@ -278,6 +282,23 @@ var LimeCards = class extends ExtensionCommon.ExtensionAPI {
       target: scope, charset: "UTF-8", allowUnsafeURL: true,
     });
     this.threads = scope.LimeThreads;
+    Services.scriptloader.loadSubScriptWithOptions(this.extension.getURL("experiment/timeline.js"), {
+      target: scope, charset: "UTF-8", allowUnsafeURL: true,
+    });
+    const localize = key => this.extension.localeData.localizeMessage(key);
+    this.timeline = scope.LimeTimeline.create({
+      name: localize("timelineName"), today: localize("timelineToday"),
+      yesterday: localize("timelineYesterday"), dayBefore: localize("timelineDayBefore"),
+      important: localize('importantFolderName'), attention: localize('attentionFolderName'),
+      exclude: localize('excludeFolderFromTimeline'), include: localize('includeFolderInTimeline'),
+    });
+    for (const file of ['mail-rules', 'autotags', 'noise-filter']) {
+      Services.scriptloader.loadSubScriptWithOptions(this.extension.getURL('experiment/' + file + '.js'), {
+        target: scope, charset: 'UTF-8', allowUnsafeURL: true,
+      });
+    }
+    this.autoTags = scope.LimeAutoTags.create({rules:scope.LimeMailRules, sourceFolders:this.timeline.sourceFolders, localize});
+    this.noiseFilter = scope.LimeNoiseFilter.create(localize('hideNoise'));
     this.support = ChromeUtils.importESModule("resource:///modules/ExtensionSupport.sys.mjs").ExtensionSupport;
     this.loadStyles();
     this.running = true;
@@ -312,11 +333,58 @@ var LimeCards = class extends ExtensionCommon.ExtensionAPI {
       const browser = event.detail?.tabInfo?.chromeBrowser;
       if (browsers.delete(browser)) browser.removeEventListener("load", scan, true);
     };
+    const startup = subject => { if (subject === win) scan(); };
+    Services.obs.addObserver(startup, "mail-startup-done");
     win.addEventListener("TabOpen", scan);
     win.addEventListener("TabSelect", scan);
     win.addEventListener("TabClose", close);
-    this.windows.set(win, { browsers, close, scan });
+    this.windows.set(win, { browsers, close, scan, startup });
     scan();
+  }
+
+  attachUnreadSort(win) {
+    const tree = win.document.getElementById("folderTree");
+    if (!tree) return () => {};
+    let timer = null;
+    let stopped = false;
+    const observe = () => observer.observe(tree, {
+      childList: true, characterData: true, subtree: true,
+    });
+    const sort = () => {
+      timer = null;
+      const container = win.folderPane?._modes.unread.containerList;
+      if (!container?.isConnected) return;
+      observer.disconnect();
+      try {
+        for (const list of [container, ...container.querySelectorAll("ul")]) {
+          const rows = [...list.children];
+          rows.sort((a, b) => a.unreadCount - b.unreadCount || a.name.localeCompare(b.name));
+          for (let i = 0; i < rows.length; i++) {
+            if (list.children[i] !== rows[i]) list.insertBefore(rows[i], list.children[i]);
+          }
+        }
+        // Thunderbird clears highlights on moved rows; restore them after its observer.
+        win.queueMicrotask(() => {
+          if (stopped) return;
+          for (const row of tree.selection.values()) {
+            row.classList.add("selected");
+            row.setAttribute("aria-selected", "true");
+          }
+        });
+      } finally {
+        observe();
+      }
+    };
+    const observer = new win.MutationObserver(() => {
+      if (timer === null) timer = win.setTimeout(sort, 50);
+    });
+    observe();
+    sort();
+    return () => {
+      stopped = true;
+      observer.disconnect();
+      if (timer !== null) win.clearTimeout(timer);
+    };
   }
 
   attachDocument(win, main) {
@@ -330,6 +398,9 @@ var LimeCards = class extends ExtensionCommon.ExtensionAPI {
     let dispose;
     let tags;
     let notificationService;
+    let disposeTimeline;
+    let disposeNoiseFilter;
+    let disposeUnreadSort;
     const tagChanges = () => win.dispatchEvent(new win.Event("lmc-tags-changed"));
     const tagListener = { msgPropertyChanged(header, property) {
       if (property === "keywords") tagChanges();
@@ -340,7 +411,8 @@ var LimeCards = class extends ExtensionCommon.ExtensionAPI {
         tagService: MailServices.tags, label: this.options.tagLabel,
         removeLabel: this.options.removeTagLabel,
         removeThreadLabel: this.options.removeThreadTagLabel,
-        headersForRow: row => this.threads.describeRow(win, row)?.headers || [],
+        headersForRow: row => this.threads.describeRow(win, row)?.tagHeaders || [],
+        reasonForTag: (header, key) => this.autoTags?.reason(header, key) || '',
       });
       dispose = this.cards.attach(win, {
         settings: this.options,
@@ -350,16 +422,22 @@ var LimeCards = class extends ExtensionCommon.ExtensionAPI {
         loadPreviews: (rows, done) => this.loadPreviews(win, rows, done),
         tags,
       });
+      disposeTimeline = this.timeline?.attach(win);
+      disposeNoiseFilter = this.noiseFilter?.attach(win);
+      disposeUnreadSort = this.attachUnreadSort(win);
       Services.prefs.addObserver("mailnews.tags.", tagChanges);
       notificationService = MailServices.mfn;
       notificationService.addListener(tagListener, Ci.nsIMsgFolderNotificationService.msgPropertyChanged);
-    } catch {
+    } catch (error) {
       notificationService?.removeListener(tagListener);
       Services.prefs.removeObserver("mailnews.tags.", tagChanges);
       dispose?.();
+      disposeTimeline?.();
+      disposeNoiseFilter?.();
+      disposeUnreadSort?.();
       tags?.dispose();
       sheet.remove();
-      console.error("Lime Mail Cards: incompatible message list");
+      console.error("Lime Mail Cards: incompatible message list", error);
       return;
     }
     const cleanup = () => {
@@ -367,6 +445,9 @@ var LimeCards = class extends ExtensionCommon.ExtensionAPI {
       Services.prefs.removeObserver("mailnews.tags.", tagChanges);
       notificationService.removeListener(tagListener);
       dispose();
+      disposeTimeline?.();
+      disposeNoiseFilter?.();
+      disposeUnreadSort?.();
       sheet.remove();
       this.documents.delete(doc);
     };
@@ -377,6 +458,7 @@ var LimeCards = class extends ExtensionCommon.ExtensionAPI {
   detachMainWindow(win) {
     const handlers = this.windows?.get(win);
     if (!handlers) return;
+    Services.obs.removeObserver(handlers.startup, "mail-startup-done");
     win.removeEventListener("TabOpen", handlers.scan);
     win.removeEventListener("TabSelect", handlers.scan);
     win.removeEventListener("TabClose", handlers.close);
@@ -389,12 +471,18 @@ var LimeCards = class extends ExtensionCommon.ExtensionAPI {
 
   stop() {
     this.unloadStyles();
+    this.autoTags?.stop();
+    this.autoTags = null;
+    this.noiseFilter?.stop();
+    this.noiseFilter = null;
     if (!this.running) return;
     this.running = false;
     this.nicknameCards?.clear();
     for (const topic of this.contactTopics || []) Services.obs.removeObserver(this.contactObserver, topic);
     this.avatarResults?.clear();
     for (const win of this.windows.keys()) this.detachMainWindow(win);
+    this.timeline?.stop();
+    this.timeline = null;
     this.support.unregisterWindowListener(this.extension.id);
     this.cards = null;
     this.tags = null;

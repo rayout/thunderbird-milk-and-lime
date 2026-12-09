@@ -1,4 +1,4 @@
-# Lime Mail Cards 0.3.0 — public beta candidate
+# Lime Mail Cards 0.5.10
 
 Read the next step, not just the subject. Local previews, visible native tags,
 thread summaries and sender avatars, inside Thunderbird's own message list.
@@ -6,15 +6,30 @@ Author: rayout (Alexandr Shapovalov). MPL-2.0.
 
 ## Install and remove
 
-Thunderbird 157.x → Add-ons and Themes → gear → Install Add-on From File → `lime-mail-cards-0.3.0.xpi`.
+Thunderbird → Add-ons and Themes → gear → Install Add-on From File → `lime-mail-cards-0.5.10.xpi`.
 Use native three-line cards. Table and two-line modes are left alone.
 The extension includes Milk & Lime interface/content styling; the color theme and Conversations are optional.
 It requests full access through its custom Experiment API; install only from a trusted source.
 Disable/remove it in Add-ons to restore native rows. Previously assigned native tags remain.
 Bundled CSS is registered on activation and removed on deactivation, including from already open windows.
-No profile files or legacy CSS preference are changed. Existing user CSS is left alone.
+The extension manages its saved-search folder through Thunderbird APIs.
+The legacy CSS preference and existing user CSS are left alone.
 
 ## Features and limits
+
+- Feed: a favorite saved-search folder under Local Folders combines received mail
+  from working folders, including subfolders. Archives, junk, trash, sent mail, drafts,
+  templates, outbox and other virtual folders are excluded, including their descendants.
+  Messages stay in their original folders. Feed shows each message separately and groups
+  them by message date in the local time zone: Today, Yesterday, Day before yesterday,
+  then calendar dates. Read messages remain visible.
+  New sources and changed special-folder assignments update the open view while preserving
+  its quick filter. No mail body indexing is started.
+  Feed, Important and Needs attention show only messages from the rolling last 30 days;
+  their cached unread counters continue updating from the original folders.
+  A working folder and its descendants can be excluded from or restored to Feed through
+  its context menu without changing the original folder, Important or Needs attention.
+  Disabling the extension leaves the saved search available with ordinary date sorting.
 
 - Milk & Lime typography, navigation rail, panel styling and green message links.
   Conversations styling applies only when that separate add-on is present.
@@ -31,7 +46,7 @@ No profile files or legacy CSS preference are changed. Existing user CSS is left
   nickname matching changes only the list avatar, never the correspondent or reply address.
 - Only rendered rows are customized. Previews use header caches or the existing local Gloda index;
   if no preview exists, the subject gets more room. A known GitLab wrapper is trimmed from previews.
-- No account, folder, language, density, sorting or IMAP-tag-key migration is performed.
+- Existing folders, language, density and IMAP tag keys are preserved; only Feed enforces its own grouped date view.
 
 ## Privacy
 
@@ -67,4 +82,4 @@ Other native scenarios have prerequisite fixtures described in their headers; th
 Never use a real account/profile for these tests. Native screenshot generation is a separate fixture script.
 
 Windows/macOS, large production mailboxes, screen readers and encrypted mail still need release validation.
-Internal APIs/markup can change: only Thunderbird 157.x is declared compatible.
+The manifest requires Thunderbird 157 or later. These packages were checked on Ubuntu with Thunderbird 160.0.

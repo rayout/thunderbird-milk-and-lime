@@ -1,9 +1,19 @@
 {
-  "nicknameTitle": {"message": "Contact nicknames"},
-  "nicknameSendersLabel": {"message": "Notification sender addresses (one per line)"},
-  "nicknameHelp": {"message": "For these addresses only, Cards can match a sender name such as Anna (@anna) to a local contact whose Nickname is anna, without @. Matching is case-sensitive and requires exactly one contact. A photo matched by email takes priority. Used only for list avatars, not reply addresses or identity verification. Empty list disables matching. Conversations is unchanged."},
-  "saveNicknameSenders": {"message": "Save notification senders"},
-  "invalidNicknameSenders": {"message": "Enter up to 100 full email addresses, one per line (not domains or URLs)."},
+  "nicknameTitle": {
+    "message": "Contact nicknames"
+  },
+  "nicknameSendersLabel": {
+    "message": "Notification sender addresses (one per line)"
+  },
+  "nicknameHelp": {
+    "message": "For these addresses only, Cards can match a sender name such as Anna (@anna) to a local contact whose Nickname is anna, without @. Matching is case-sensitive and requires exactly one contact. A photo matched by email takes priority. Used only for list avatars, not reply addresses or identity verification. Empty list disables matching. Conversations is unchanged."
+  },
+  "saveNicknameSenders": {
+    "message": "Save notification senders"
+  },
+  "invalidNicknameSenders": {
+    "message": "Enter up to 100 full email addresses, one per line (not domains or URLs)."
+  },
   "extensionName": {
     "message": "Lime Mail Cards"
   },
@@ -20,7 +30,7 @@
     "message": "Remove tag"
   },
   "removeThreadTagLabel": {
-    "message": "Remove tag from entire thread"
+    "message": "Remove tag from unread messages"
   },
   "separateTagsLabel": {
     "message": "Show tags on a separate line"
@@ -81,5 +91,128 @@
   },
   "avatarRulesLimit": {
     "message": "Limit reached: 100 assigned images. Remove unused images."
+  },
+  "timelineName": {
+    "message": "Feed"
+  },
+  "timelineToday": {
+    "message": "Today"
+  },
+  "timelineYesterday": {
+    "message": "Yesterday"
+  },
+  "timelineDayBefore": {
+    "message": "Day before yesterday"
+  },
+  "excludeFolderFromTimeline": {
+    "message": "Exclude from Feed with subfolders"
+  },
+  "includeFolderInTimeline": {
+    "message": "Return to Feed with subfolders"
+  },
+  "autoTagTitle": {
+    "message": "Automatic tags"
+  },
+  "autoTagEnabled": {
+    "message": "Enable automatic tags"
+  },
+  "autoTagHelp": {
+    "message": "Enter one value per line. Senders must be full email addresses; names and @handles identify mentions and assignments. Empty lists enable no rules. Only headers and available local copies of received messages are processed: no message downloads are requested, and messages are not marked as read or moved. An automatic tag removed manually will not return during another scan."
+  },
+  "autoTag_gitlabSenders": {
+    "message": "GitLab senders"
+  },
+  "autoTag_redmineSenders": {
+    "message": "Redmine senders"
+  },
+  "autoTag_sentrySenders": {
+    "message": "Sentry senders"
+  },
+  "autoTag_noiseSenders": {
+    "message": "Newsletter and digest senders"
+  },
+  "autoTag_newsletterTopics": {
+    "message": "News digest topics"
+  },
+  "autoTag_aliases": {
+    "message": "Your names and @handles"
+  },
+  "saveAutoTags": {
+    "message": "Save rules"
+  },
+  "scanAutoTags": {
+    "message": "Scan the last two months"
+  },
+  "refreshAutoTags": {
+    "message": "Refresh status"
+  },
+  "autoTagRunning": {
+    "message": "Scan in progress."
+  },
+  "autoTagIdle": {
+    "message": "No scan in progress."
+  },
+  "autoTagProgress": {
+    "message": "Scanned: $1; matched: $2; changed: $3; local copy unavailable: $4; errors: $5."
+  },
+  "hideNoise": {
+    "message": "Hide noise"
+  },
+  "autoTag_noise": {
+    "message": "Noise"
+  },
+  "autoTag_important": {
+    "message": "Important"
+  },
+  "autoTag_personal": {
+    "message": "Personal"
+  },
+  "autoTag_todo": {
+    "message": "To do"
+  },
+  "autoReason_gitlab_review_requested": {
+    "message": "GitLab review requested"
+  },
+  "autoReason_gitlab_assigned": {
+    "message": "GitLab assignment"
+  },
+  "autoReason_gitlab_mentioned": {
+    "message": "Personal GitLab mention"
+  },
+  "autoReason_gitlab_milestone": {
+    "message": "GitLab milestone change"
+  },
+  "autoReason_gitlab_closed": {
+    "message": "GitLab issue or merge request closed"
+  },
+  "autoReason_gitlab_merged": {
+    "message": "GitLab merge request merged"
+  },
+  "autoReason_gitlab_pipeline_success": {
+    "message": "Successful GitLab pipeline"
+  },
+  "autoReason_redmine_assigned": {
+    "message": "Redmine issue assignment"
+  },
+  "autoReason_redmine_mentioned": {
+    "message": "Personal Redmine mention"
+  },
+  "autoReason_redmine_metadata": {
+    "message": "Redmine metadata update"
+  },
+  "autoReason_sentry_production_error": {
+    "message": "Sentry production error"
+  },
+  "autoReason_newsletter_digest": {
+    "message": "News digest for a selected topic"
+  },
+  "autoReason_sentry_weekly_report": {
+    "message": "Sentry weekly report"
+  },
+  "importantFolderName": {
+    "message": "Important"
+  },
+  "attentionFolderName": {
+    "message": "Needs attention"
   }
 }

@@ -2,14 +2,14 @@
   "manifest_version": 2,
   "name": "Milk & Lime",
   "author": "rayout (Alexandr Shapovalov)",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "__MSG_extensionDescription__",
   "default_locale": "en",
   "browser_specific_settings": {
     "gecko": {
       "id": "milk-lime-theme@themes.local",
       "strict_min_version": "157.0",
-      "strict_max_version": "157.*"
+      "strict_max_version": "*"
     }
   },
   "theme": {

@@ -61,3 +61,19 @@ test('re-reading after expand or row reuse returns only current identities', () 
   assert.equal(data.header,f.c);
   assert.deepEqual(Array.from(data.headers),[f.c]);
 });
+test('collapsed summary picks earliest unread regardless of thread order, then newest when all read', () => {
+  const f=fixture();
+  f.a.isRead=true;f.b.isRead=false;f.c.isRead=false;
+  assert.equal(describe(f.win,f.row).header,f.c);
+  f.c.isRead=true;assert.equal(describe(f.win,f.row).header,f.b);
+  f.b.isRead=true;assert.equal(describe(f.win,f.row).header,f.b);
+  f.a.isRead=false;assert.equal(describe(f.win,f.row).header,f.a);
+});
+test('tag sources include only unread replies, or newest read message, and follow expansion', () => {
+  const f=fixture();f.a.isRead=true;f.b.isRead=false;f.c.isRead=false;
+  assert.deepEqual(Array.from(describe(f.win,f.row).tagHeaders),[f.b,f.c]);
+  f.b.isRead=true;assert.deepEqual(Array.from(describe(f.win,f.row).tagHeaders),[f.c]);
+  f.c.isRead=true;assert.deepEqual(Array.from(describe(f.win,f.row).tagHeaders),[f.b]);
+  f.win.gViewWrapper.isCollapsedThreadAtIndex=()=>false;
+  assert.deepEqual(Array.from(describe(f.win,f.row).tagHeaders),[f.a]);
+});
