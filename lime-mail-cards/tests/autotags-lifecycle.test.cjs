@@ -11,8 +11,8 @@ test('a folder ready after startup is checked on FolderLoaded within the same re
   const archive = {URI:'imap://test/Archive', messages:[]};
   const makeHeader = (folder, age = 0) => ({folder, messageKey:1, messageId:folder.URI,
     dateInSeconds:Date.now()/1000-age, mime2DecodedAuthor:'person@example.test'});
-  inbox.GetMessageHeader = () => inbox.messages[0];
-  archive.GetMessageHeader = () => archive.messages[0];
+  inbox.msgDatabase = {getMsgHdrForKey: () => inbox.messages[0]};
+  archive.msgDatabase = {getMsgHdrForKey: () => archive.messages[0]};
   const MailServices = {
     accounts:{allIdentities:[],allServers:[]}, tags:{isValidKey:()=>true},
     headerParser:{parseDecodedHeader:()=>[{email:'person@example.test'}]},

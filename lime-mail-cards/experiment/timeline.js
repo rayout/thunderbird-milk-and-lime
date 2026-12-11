@@ -156,7 +156,7 @@ var LimeTimeline = (() => {
         return;
       }
       const listener = new IDBViewWrapperListener();
-      listener.messenger = Cc['@mozilla.org/messenger;1'].createInstance(Ci.nsIMessenger);
+      if (Cc['@mozilla.org/messenger;1']) listener.messenger = Cc['@mozilla.org/messenger;1'].createInstance(Ci.nsIMessenger);
       listener.msgWindow = Cc['@mozilla.org/messenger/msgwindow;1'].createInstance(Ci.nsIMsgWindow);
       listener.threadPaneCommandUpdater = null;
       const view = new DBViewWrapper(listener);

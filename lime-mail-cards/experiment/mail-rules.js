@@ -22,6 +22,30 @@ var LimeMailRules = (() => {
     }).join('\n');
   }
 
+  // Server IDs survive subject changes. The account and sender isolate different installations.
+  function topicFor(from, headers, config, account) {
+    const field = name => normalized(headers[name]);
+    const id = name => /^\d{1,20}$/u.test(field(name)) ? field(name) : '';
+    if (config.gitlabSenders?.includes(from)) {
+      const project = id('x-gitlab-project-id');
+      const issue = id('x-gitlab-issue-id');
+      const mr = id('x-gitlab-mergerequest-id');
+      if (project && Boolean(issue) !== Boolean(mr)) {
+        return {key: JSON.stringify([account, from, project, issue ? 'issue' : 'mr', issue || mr])};
+      }
+    }
+    if (config.redmineSenders?.includes(from)) {
+      const host = field('x-redmine-host');
+      const issue = id('x-redmine-issue-id');
+      if (issue && host && host.length <= 255 && !/\s/u.test(host)) {
+        const assignee = field('x-redmine-issue-assignee');
+        const assigned = Boolean(assignee) && (config.aliases || []).some(alias => normalized(alias).replace(/^@/u, '') === assignee);
+        return {key: JSON.stringify([account, from, host, 'redmine', issue]), assigned};
+      }
+    }
+    return null;
+  }
+
   function classify(message = {}, config = {}) {
     const hasProtectedTag = (message.tags || []).some(tag => protectedTags.has(normalized(tag).replace(/^(?:lime|lmc)-/, '')));
     const none = {tags: [], reason: '', protected: hasProtectedTag};
@@ -47,6 +71,7 @@ var LimeMailRules = (() => {
       const status = normalized(headers['x-gitlab-pipeline-status']);
       if (/^[^\n]+ (?:created|opened) (?:an issue|a merge request)\b/u.test(content)) return protect;
       if (mentions(newNotes(content), aliases)) return answer('personal', 'gitlab_mentioned');
+      if (message.followed && normalized(headers['x-gitlab-discussion-id'])) return answer('personal', 'gitlab_followup');
       if (incident.test(`${subject}\n${content}`) || ['failed', 'failure', 'error'].includes(status)) return protect;
       if (status === 'success') return noise('gitlab_pipeline_success');
       if (main.length !== 2) return none;
@@ -64,10 +89,14 @@ var LimeMailRules = (() => {
     if (source === 'redmine') {
       // Only the generated update section is new; the task summary and description are history.
       const sections = body.split(/\n-{8,}(?:\n|$)/u);
-      if (sections.length < 3 || !/^(?:Задача|Issue) #\d+: [^\n]+\nhttps?:\/\/\S+(?:\n|$)/u.test(sections[1].trim())) return none;
+      if (sections.length < 3) return none;
+      const summary = sections[1].trim().match(/^[^#\n]+ #(\d+): [^\n]+\nhttps?:\/\/\S+(?:\n|$)/u);
+      if (!summary) return none;
       const lines = sections[0].split('\n');
       if (/^Уведомление сервера "[^"\n]+"$/u.test(lines[0] || '')) lines.shift();
-      if (!/^(?:Задача #\d+ была обновлена \([^\n]+\)\.|Issue #\d+ has been updated by [^\n]+\.)$/u.test(lines.shift() || '')) return none;
+      const update = (lines.shift() || '').match(/^(?:Задача #(\d+) была обновлена \([^\n]+\)\.|Issue #(\d+) has been updated by [^\n]+\.)$/u);
+      if (!update || (update[1] || update[2]) !== summary[1] ||
+          (headers['x-redmine-issue-id'] && normalized(headers['x-redmine-issue-id']) !== summary[1])) return none;
       const changes = lines.map(line => line.trim()).filter(Boolean);
       const fresh = newNotes(changes.join('\n'));
       for (const line of fresh.split('\n')) {
@@ -76,6 +105,10 @@ var LimeMailRules = (() => {
         if (target && [...identities, ...aliases].includes(normalized(target))) return answer('todo', 'redmine_assigned');
       }
       if (mentions(fresh, aliases)) return answer('personal', 'redmine_mentioned');
+      const fieldChange = /^[*-]?\s*(?:Параметр .+ (?:изменился|удален|добавлен)|Файл .+ добавлен|.+ (?:changed from |set to |deleted$|added$))/u;
+      if (message.followed && fresh.split('\n').some(line => line && !fieldChange.test(line))) {
+        return answer('personal', 'redmine_followup');
+      }
       if (incident.test(`${subject}\n${fresh}`)) return protect;
       if (changes.length && changes.every(line =>
         /^Параметр (?:Версия|Приоритет|Оценка времени|Трудозатраты|Контрольная точка) изменился (?:с .+ на .+|на .+)$/u.test(line) ||
@@ -108,5 +141,5 @@ var LimeMailRules = (() => {
     return none;
   }
 
-  return {classify};
+  return {classify, topicFor};
 })();

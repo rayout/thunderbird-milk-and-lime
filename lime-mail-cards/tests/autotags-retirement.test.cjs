@@ -26,7 +26,7 @@ test('retired Sentry importance is removed from old unavailable mail without cha
       ['manual',{personal:'gitlab_mentioned'},0],
       ['other',{important:'other_reason',personal:'gitlab_mentioned'},90],
     ]) folder.messages.push(makeHeader(id,owned,'important personal',age));
-    folder.GetMessageHeader = key => folder.messages.find(header=>header.messageKey===key);
+    folder.msgDatabase = {getMsgHdrForKey: key => folder.messages.find(header=>header.messageKey===key)};
     const removed = [];
     folder.removeKeywordsFromMessages = (headers, keyword) => {
       assert.equal(keyword,'important');

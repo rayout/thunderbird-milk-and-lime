@@ -179,3 +179,48 @@ test('a horizontal rule inside a fresh Redmine note cannot hide the note as task
   assert.deepEqual(classify({from: 'tasks@example.test', body: redmine(changes)}), empty);
   assert.deepEqual(classify({from: 'tasks@example.test', body: redmine('Параметр Версия изменился на 2.0').replace('Задача #10: Synthetic task', 'A free-form note')}), empty);
 });
+
+test('assignment tracking uses exact service, account, project and object IDs', () => {
+  const {topicFor} = scope.LimeMailRules;
+  const git = {'x-gitlab-project-id':'7', 'x-gitlab-issue-id':'23'};
+  const key = (headers, account = 'one') => topicFor('git@example.test', headers, config, account)?.key;
+  assert.ok(key(git));
+  assert.notEqual(key(git), key(git, 'two'));
+  assert.notEqual(key(git), key({...git, 'x-gitlab-project-id':'8'}));
+  assert.notEqual(key(git), key({'x-gitlab-project-id':'7', 'x-gitlab-mergerequest-id':'23'}));
+  for (const invalid of [{}, {'x-gitlab-issue-id':'23'}, {...git, 'x-gitlab-issue-id':'23 45'}, {...git, 'x-gitlab-mergerequest-id':'23'}]) {
+    assert.equal(key(invalid), undefined);
+  }
+  assert.equal(topicFor('unknown@example.test', git, config, 'one'), null);
+  const redmineTopic = (host, login) => topicFor('tasks@example.test', {
+    'x-redmine-host':host, 'x-redmine-issue-id':'10', 'x-redmine-issue-assignee':login,
+  }, config, 'one');
+  const topic = redmineTopic('tasks.example.test', 'ALeX');
+  assert.equal(topic.assigned, true);
+  assert.equal(redmineTopic('tasks.example.test', 'alex2').assigned, false);
+  assert.notEqual(topic.key, redmineTopic('other.example.test', 'alex').key);
+});
+
+test('GitLab follow-ups require a discussion on a tracked issue or merge request', () => {
+  const headers = {'x-gitlab-discussion-id':'discussion'};
+  const body = gitlab('Sam commented: https://git.example.test/notes/4\n\nAny news?');
+  assert.deepEqual(classify({body, headers, followed:true}), result('personal', 'gitlab_followup'));
+  assert.deepEqual(classify({body, headers}), empty);
+  assert.deepEqual(classify({body:gitlab('All reviewers were removed.'), followed:true}), empty);
+  assert.deepEqual(classify({body, headers, followed:true, from:'other@example.test'}), empty);
+});
+
+test('Redmine custom trackers distinguish new comments from changes, quotes and history', () => {
+  const support = changes => redmine(changes, 'Old question', '* Assigned to: Alex Example')
+    .replace('Задача #10:', 'Support #10:');
+  const check = (body, id = '10') => classify({from:'tasks@example.test', followed:true, body, headers:{'x-redmine-issue-id':id}});
+  for (const changes of ['Any news?', 'Параметр Статус изменился на Открыта\n\nAny news?']) {
+    assert.deepEqual(check(support(changes)), result('personal', 'redmine_followup'));
+  }
+  for (const changes of ['', '> Old question', 'Параметр Статус изменился на Закрыта', '* Status changed from Open to Closed', 'Параметр Назначена изменился на Another Person']) {
+    assert.deepEqual(check(support(changes)), empty);
+  }
+  assert.deepEqual(check(support('Any news?'), '11'), empty);
+  assert.deepEqual(check(support('Any news?').replace('Support #10:', 'Support #11:')), empty);
+  assert.deepEqual(check(support('Параметр Назначена изменился на Alex Example')), result('todo', 'redmine_assigned'));
+});

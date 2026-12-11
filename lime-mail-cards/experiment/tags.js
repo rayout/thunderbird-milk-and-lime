@@ -36,7 +36,7 @@ var LimeTags = (() => {
         for (const header of headers) {
           const target = identity(header);
           if (!target) return;
-          const current = target.folder.GetMessageHeader(target.key);
+          const current = target.folder.msgDatabase.getMsgHdrForKey(target.key);
           if (!matches(current, target)) return;
           if (!current.getStringProperty("keywords").split(" ").includes(key)) continue;
           if (!groups.has(current.folder)) groups.set(current.folder, new Map());
@@ -95,7 +95,7 @@ var LimeTags = (() => {
           item.addEventListener("command", () => {
             if (disposed || active !== opened) return;
             try {
-              const current = target.folder.GetMessageHeader(target.key);
+              const current = target.folder.msgDatabase.getMsgHdrForKey(target.key);
               if (matches(current, target) && tagService.isValidKey(tag.key)) {
                 const assigned = current.getStringProperty("keywords").split(" ").includes(tag.key);
                 if (assigned) current.folder.removeKeywordsFromMessages([current], tag.key);

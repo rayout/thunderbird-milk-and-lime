@@ -176,6 +176,9 @@
   "autoReason_gitlab_assigned": {
     "message": "GitLab assignment"
   },
+  "autoReason_gitlab_followup": {
+    "message": "Comment on a GitLab issue or merge request assigned to you or sent for your review"
+  },
   "autoReason_gitlab_mentioned": {
     "message": "Personal GitLab mention"
   },
@@ -193,6 +196,9 @@
   },
   "autoReason_redmine_assigned": {
     "message": "Redmine issue assignment"
+  },
+  "autoReason_redmine_followup": {
+    "message": "Comment on a Redmine issue assigned to you"
   },
   "autoReason_redmine_mentioned": {
     "message": "Personal Redmine mention"

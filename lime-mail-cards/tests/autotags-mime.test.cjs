@@ -19,7 +19,7 @@ async function classifyMime(parts, {status = '', rawSize = 1000} = {}) {
   };
   const folder = {
     URI: 'mailbox://synthetic', server: {type: 'none'}, messages: [header],
-    GetMessageHeader: () => header, getMsgInputStream: () => ({raw}),
+    msgDatabase: {getMsgHdrForKey: () => header}, getMsgInputStream: () => ({raw}),
     addKeywordsToMessages: (messages, tags) => { writes.push(tags); },
     removeKeywordsFromMessages: () => assert.fail('fresh message has no engine-owned tags to remove'),
   };

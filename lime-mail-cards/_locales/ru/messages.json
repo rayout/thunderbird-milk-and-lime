@@ -176,6 +176,9 @@
   "autoReason_gitlab_assigned": {
     "message": "Назначение в GitLab"
   },
+  "autoReason_gitlab_followup": {
+    "message": "Комментарий к ранее назначенной задаче или запросу на ревью в GitLab"
+  },
   "autoReason_gitlab_mentioned": {
     "message": "Личное упоминание в GitLab"
   },
@@ -193,6 +196,9 @@
   },
   "autoReason_redmine_assigned": {
     "message": "Назначение задачи Redmine"
+  },
+  "autoReason_redmine_followup": {
+    "message": "Комментарий к назначенной вам задаче Redmine"
   },
   "autoReason_redmine_mentioned": {
     "message": "Личное упоминание в Redmine"

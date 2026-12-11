@@ -3,6 +3,7 @@ var LimeAutoTags = (() => {
   const keys = ['noise', 'important', 'personal', 'todo'];
   const pref = 'extensions.limecards.autoTags';
   const correctionsPref = 'extensions.limecards.autoCorrections';
+  const topicsPref = 'extensions.limecards.assignedTopics';
   const statusPref = 'extensions.limecards.autoTagStatus';
   const property = 'lmcAutoTags';
   const arrays = ['gitlabSenders', 'redmineSenders', 'sentrySenders', 'noiseSenders', 'newsletterTopics', 'aliases'];
@@ -43,6 +44,10 @@ var LimeAutoTags = (() => {
     try { config = normalizeConfig(parse(Services.prefs.getStringPref(pref, '{}'))); }
     catch { config = normalizeConfig(); }
     const corrections = parse(Services.prefs.getStringPref(correctionsPref, '{}'));
+    const topics = new Map(Object.entries(parse(Services.prefs.getStringPref(topicsPref, '{}')))
+      .filter(([, date]) => Number.isSafeInteger(date) && date > 0));
+    let topicsChanged = false;
+    const pendingComments = new Map();
     const queue = new Map();
     const pendingFolders = new Set();
     const ownChanges = new Set();
@@ -85,7 +90,9 @@ var LimeAutoTags = (() => {
       finally { stream.close(); }
       const headers = {};
       const parsed = MimeParser.extractHeaders(raw);
-      for (const name of ['x-gitlab-notificationreason','x-gitlab-pipeline-status','list-id','auto-submitted']) {
+      for (const name of ['x-gitlab-notificationreason','x-gitlab-pipeline-status','list-id','auto-submitted',
+        'x-gitlab-project-id','x-gitlab-issue-id','x-gitlab-mergerequest-id','x-gitlab-discussion-id',
+        'x-redmine-host','x-redmine-issue-id','x-redmine-issue-assignee']) {
         headers[name] = (parsed.getRawHeader(name) || []).join(' ');
       }
       const parts = new Map();
@@ -140,9 +147,28 @@ var LimeAutoTags = (() => {
       const message = read(header);
       if (!message) { status.unavailable++; return; }
       const current = tags(header);
-      const result = rules.classify({...message, from, subject:header.mime2DecodedSubject, tags:current}, {
+      const topic = rules.topicFor?.(from, message.headers, config, header.folder.server.key);
+      const date = header.dateInSeconds;
+      const followed = topic && (topic.assigned || topics.get(topic.key) <= date);
+      const result = rules.classify({...message, from, followed, subject:header.mime2DecodedSubject, tags:current}, {
         ...config, identities:[...MailServices.accounts.allIdentities].map(identity => identity.email).filter(Boolean),
       });
+      if (topic && Number.isSafeInteger(date) && date > 0) {
+        if (topic.assigned || result.tags.includes('todo')) {
+          if (result.tags.includes('todo')) result.tags.push('personal');
+          if (!topics.has(topic.key) || date < topics.get(topic.key)) {
+            topics.set(topic.key, date);
+            topicsChanged = true;
+            // A folder scan can encounter a reply before its earlier assignment.
+            for (const reply of pendingComments.get(topic.key) || []) {
+              if (reply.dateInSeconds >= date) enqueue(reply);
+            }
+          }
+        } else if (!followed && (message.headers['x-gitlab-discussion-id'] || message.headers['x-redmine-issue-id'])) {
+          if (!pendingComments.has(topic.key)) pendingComments.set(topic.key, []);
+          pendingComments.get(topic.key).push(header);
+        }
+      }
       // A truncated notification can omit a human comment or an incident marker.
       if (message.truncated && result.tags.includes('noise')) return;
       if (result.tags.length) status.matched++;
@@ -166,7 +192,7 @@ var LimeAutoTags = (() => {
     function process(header, allowed, retirementOnly = false) {
       try {
         if (!header?.folder || !allowed.has(header.folder.URI)) return;
-        const current = header.folder.GetMessageHeader(header.messageKey);
+        const current = header.folder.msgDatabase.getMsgHdrForKey(header.messageKey);
         if (!current || current.messageId !== header.messageId) return;
         apply(current, retirementOnly);
       } catch { status.errors++; }
@@ -213,7 +239,15 @@ var LimeAutoTags = (() => {
           }
         }
       } catch { status.errors++; }
-      finally { worker = false; status.running = false; saveStatus(); }
+      finally {
+        pendingComments.clear();
+        worker = false; status.running = false;
+        if (topicsChanged) {
+          Services.prefs.setStringPref(topicsPref, JSON.stringify(Object.fromEntries(topics)));
+          topicsChanged = false;
+        }
+        saveStatus();
+      }
     }
 
     function schedule() {

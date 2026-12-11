@@ -1,4 +1,4 @@
-# Lime Mail Cards 0.5.10
+# Lime Mail Cards 0.5.11
 
 Read the next step, not just the subject. Local previews, visible native tags,
 thread summaries and sender avatars, inside Thunderbird's own message list.
@@ -6,7 +6,7 @@ Author: rayout (Alexandr Shapovalov). MPL-2.0.
 
 ## Install and remove
 
-Thunderbird → Add-ons and Themes → gear → Install Add-on From File → `lime-mail-cards-0.5.10.xpi`.
+Thunderbird → Add-ons and Themes → gear → Install Add-on From File → `lime-mail-cards-0.5.11.xpi`.
 Use native three-line cards. Table and two-line modes are left alone.
 The extension includes Milk & Lime interface/content styling; the color theme and Conversations are optional.
 It requests full access through its custom Experiment API; install only from a trusted source.

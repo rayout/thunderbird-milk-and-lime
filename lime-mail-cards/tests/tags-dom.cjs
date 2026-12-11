@@ -29,7 +29,7 @@ const script = async function () {
     const messages = new Map();
     const folder = {
       URI: 'mailbox://fictitious',
-      GetMessageHeader: key => messages.get(key),
+      msgDatabase: {getMsgHdrForKey: key => messages.get(key)},
       addKeywordsToMessages(headers, key) {
         operations.push({kind:'add', headers, key});
         headers[0].keywords = [...new Set([...headers[0].keywords.split(' '), key])].join(' ').trim();
