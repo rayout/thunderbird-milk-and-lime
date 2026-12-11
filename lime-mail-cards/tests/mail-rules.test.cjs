@@ -224,3 +224,23 @@ test('Redmine custom trackers distinguish new comments from changes, quotes and 
   assert.deepEqual(check(support('Any news?').replace('Support #10:', 'Support #11:')), empty);
   assert.deepEqual(check(support('Параметр Назначена изменился на Alex Example')), result('todo', 'redmine_assigned'));
 });
+
+test('GitLab review requests and discussion text never change assignee periods', () => {
+  const settings = {aliases:['Alex Example','@alex'], identities:['alex@example.test']};
+  const reassignment = 'Reassigned Issue 2\n\nhttps://git.example.test/issues/2\n\n';
+  const removed = 'Alex Example was removed as an assignee.';
+  const change = (body, extra = {}) => scope.LimeMailRules.gitlabAssignment({
+    headers:{'x-gitlab-issue-id':'23', ...extra}, body,
+  }, settings);
+  assert.equal(change('New issue', {'x-gitlab-notificationreason':'assigned'}), true);
+  assert.equal(change('Review', {'x-gitlab-notificationreason':'review_requested'}), null);
+  assert.equal(change(reassignment + 'Sam was added as an assignee.\n' + removed), false);
+  assert.equal(change(reassignment + 'All assignees were removed.'), false);
+  assert.equal(change(reassignment + 'Alex Example Jr was removed as an assignee.'), null);
+  assert.equal(change(reassignment + 'Sam was added as an assignee.'), null);
+  assert.equal(change(reassignment + removed, {'x-gitlab-discussion-id':'quote'}), null);
+  assert.equal(change(removed), null);
+  assert.equal(change('All reviewers were removed.'), null);
+  assert.equal(change('Reassigned merge request 9\nhttps://git.example.test/mr/9\n' + removed,
+    {'x-gitlab-issue-id':'', 'x-gitlab-mergerequest-id':'79'}), false);
+});

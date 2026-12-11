@@ -177,7 +177,7 @@
     "message": "GitLab assignment"
   },
   "autoReason_gitlab_followup": {
-    "message": "Comment on a GitLab issue or merge request assigned to you or sent for your review"
+    "message": "GitLab comment received while you were an assignee"
   },
   "autoReason_gitlab_mentioned": {
     "message": "Personal GitLab mention"

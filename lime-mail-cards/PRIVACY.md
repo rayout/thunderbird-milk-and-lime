@@ -7,7 +7,7 @@ Lime Mail Cards processes displayed message metadata, existing local previews, t
 inside Thunderbird. Tag changes use Thunderbird's native mechanism and may synchronize to the mail server.
 Optional automatic tagging reads bounded, available local message bodies and headers from working received-mail folders. No AI or remote classification service is used and missing bodies are not downloaded. Native tags can synchronize through the mail server. Rules and manual corrections (Message-ID and tag choices) are stored in profile preferences; ownership and reason codes are stored in the local message database. Turning tagging off stops processing and leaves existing labels in place. The local ownership record can be lost when a folder database is rebuilt; profile-level manual corrections remain.
 
-Follow-up rules store the account key, notification sender, project or server, object type, task ID and earliest known assignment time in local profile preferences. They do not store comment text or fetch conversation history.
+For GitLab comments, the profile stores the account key, notification sender, project ID, object type and ID, and the times of assignment and removal. Redmine comments use the assignee in each notification. Neither rule stores comment text or fetches conversation history.
 
 Optional nickname matching reads local contact nicknames for configured notification senders. Nicknames are not sent to the logo service. An avatar is not proof of sender identity.
 
@@ -31,7 +31,7 @@ Lime Mail Cards обрабатывает сведения отображаемы
 Изменения меток выполняются штатным механизмом и могут синхронизироваться с почтовым сервером.
 Необязательная авторазметка читает ограниченные фрагменты доступных локальных тел и заголовков из рабочих папок полученной почты. ИИ и внешнего сервиса классификации нет; отсутствующие тела не скачиваются. Штатные метки могут синхронизироваться через почтовый сервер. Правила и ручные исправления (Message-ID и выбранные метки) хранятся в настройках профиля; принадлежность автоматической метки и код причины — в локальной базе письма. Выключение останавливает обработку, оставляя назначенные метки. Пересоздание базы папки может удалить сведения о принадлежности метки; ручные исправления в настройках профиля сохраняются.
 
-Для отслеживания комментариев в настройках профиля сохраняются ключ учётной записи, адрес отправителя уведомлений, проект или сервер, тип и номер задачи, время первого известного назначения. Текст комментариев в этот список не попадает. Правило не запрашивает историю переписки.
+Для GitLab в профиле сохраняются ключ учётной записи, адрес отправителя, номер проекта, тип и номер задачи, время назначения и снятия исполнителя. Для Redmine используется исполнитель из каждого уведомления. Правила не сохраняют текст комментариев и не запрашивают историю переписки.
 
 Сопоставление по псевдониму включается для выбранных адресов уведомлений и использует локальные контакты. Псевдонимы не отправляются сервису логотипов. Аватар не подтверждает личность отправителя.
 

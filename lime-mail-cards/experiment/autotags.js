@@ -35,6 +35,36 @@ var LimeAutoTags = (() => {
     return {add, remove, owned, correction: {blocked: [...blocked], pinned: [...pinned]}};
   }
 
+  // A single timestamp cannot distinguish a review request from an assignment.
+  function assignmentHistory(stored) {
+    const topics = new Map();
+    function record(key, date, assigned) {
+      if (!Number.isSafeInteger(date) || date <= 0 || typeof assigned !== 'boolean') return false;
+      const events = topics.get(key) || [];
+      const existing = events.find(event => event.date === date);
+      if (existing) {
+        // GitLab dates have second precision. A removal wins an ambiguous tie.
+        if (!existing.assigned || assigned) return false;
+        existing.assigned = false;
+      } else {
+        events.push({date, assigned});
+        events.sort((a, b) => a.date - b.date);
+        topics.set(key, events);
+      }
+      return true;
+    }
+    for (const [key, events] of Object.entries(stored)) {
+      if (Array.isArray(events)) for (const event of events) record(key, event?.date, event?.assigned);
+    }
+    return {
+      record,
+      active(key, date) {
+        return topics.get(key)?.findLast(event => event.date <= date)?.assigned === true;
+      },
+      serialize() { return JSON.stringify(Object.fromEntries(topics)); },
+    };
+  }
+
   function create({rules, sourceFolders, localize}) {
     const {MailServices} = ChromeUtils.importESModule('resource:///modules/MailServices.sys.mjs');
     const {MimeParser} = ChromeUtils.importESModule('resource:///modules/mimeParser.sys.mjs');
@@ -44,9 +74,9 @@ var LimeAutoTags = (() => {
     try { config = normalizeConfig(parse(Services.prefs.getStringPref(pref, '{}'))); }
     catch { config = normalizeConfig(); }
     const corrections = parse(Services.prefs.getStringPref(correctionsPref, '{}'));
-    const topics = new Map(Object.entries(parse(Services.prefs.getStringPref(topicsPref, '{}')))
-      .filter(([, date]) => Number.isSafeInteger(date) && date > 0));
-    let topicsChanged = false;
+    const savedTopics = parse(Services.prefs.getStringPref(topicsPref, '{}'));
+    const topics = assignmentHistory(savedTopics);
+    let topicsChanged = Object.values(savedTopics).some(value => !Array.isArray(value));
     const pendingComments = new Map();
     const queue = new Map();
     const pendingFolders = new Set();
@@ -148,29 +178,26 @@ var LimeAutoTags = (() => {
       if (!message) { status.unavailable++; return; }
       const current = tags(header);
       const topic = rules.topicFor?.(from, message.headers, config, header.folder.server.key);
-      const date = header.dateInSeconds;
-      const followed = topic && (topic.assigned || topics.get(topic.key) <= date);
-      const result = rules.classify({...message, from, followed, subject:header.mime2DecodedSubject, tags:current}, {
-        ...config, identities:[...MailServices.accounts.allIdentities].map(identity => identity.email).filter(Boolean),
-      });
-      if (topic && Number.isSafeInteger(date) && date > 0) {
-        if (topic.assigned || result.tags.includes('todo')) {
-          if (result.tags.includes('todo')) result.tags.push('personal');
-          if (!topics.has(topic.key) || date < topics.get(topic.key)) {
-            topics.set(topic.key, date);
-            topicsChanged = true;
-            // A folder scan can encounter a reply before its earlier assignment.
-            for (const reply of pendingComments.get(topic.key) || []) {
-              if (reply.dateInSeconds >= date) enqueue(reply);
-            }
-          }
-        } else if (!followed && (message.headers['x-gitlab-discussion-id'] || message.headers['x-redmine-issue-id'])) {
-          if (!pendingComments.has(topic.key)) pendingComments.set(topic.key, []);
-          pendingComments.get(topic.key).push(header);
-        }
+      const settings = {...config, identities:[...MailServices.accounts.allIdentities]
+        .flatMap(identity => [identity.email, identity.fullName]).filter(Boolean)};
+      if (topic?.gitlab) {
+        const change = rules.gitlabAssignment(message, settings);
+        if (topics.record(topic.key, header.dateInSeconds, change)) topicsChanged = true;
       }
+      // Redmine states the current assignee. GitLab discussions are resolved after this batch.
+      const result = rules.classify({...message, from, followed:topic?.gitlab || topic?.assigned,
+        subject:header.mime2DecodedSubject, tags:current}, settings);
+      if (result.reason === 'gitlab_followup') {
+        pendingComments.set(id(header), {header, key:topic.key, result});
+        return;
+      }
+      if (topic && result.tags.includes('todo')) result.tags.push('personal');
       // A truncated notification can omit a human comment or an incident marker.
       if (message.truncated && result.tags.includes('noise')) return;
+      applyTags(header, current, result);
+    }
+
+    function applyTags(header, current, result) {
       if (result.tags.length) status.matched++;
       const previous = parse(header.getStringProperty(property));
       const key = correctionId(header);
@@ -237,13 +264,25 @@ var LimeAutoTags = (() => {
             queue.delete(key); process(header, allowed);
             if (++count % 25 === 0) await yieldUI();
           }
+          // Discovery order can differ from delivery order across folders. Keep only
+          // references to discussion headers until all assignment events are known.
+          for (const {header, key, result} of pendingComments.values()) {
+            if (stopped || !config.enabled || version !== generation) break;
+            try {
+              const current = header.folder.msgDatabase.getMsgHdrForKey(header.messageKey);
+              if (!current || current.messageId !== header.messageId || !allowed.has(current.folder.URI)) continue;
+              applyTags(current, tags(current), topics.active(key, current.dateInSeconds) ? result : {tags:[]});
+            } catch { status.errors++; }
+            if (++count % 25 === 0) await yieldUI();
+          }
+          pendingComments.clear();
         }
       } catch { status.errors++; }
       finally {
         pendingComments.clear();
         worker = false; status.running = false;
         if (topicsChanged) {
-          Services.prefs.setStringPref(topicsPref, JSON.stringify(Object.fromEntries(topics)));
+          Services.prefs.setStringPref(topicsPref, topics.serialize());
           topicsChanged = false;
         }
         saveStatus();
@@ -326,5 +365,5 @@ var LimeAutoTags = (() => {
       },
     };
   }
-  return {normalizeConfig, reconcile, create};
+  return {normalizeConfig, reconcile, assignmentHistory, create};
 })();

@@ -177,7 +177,7 @@
     "message": "Назначение в GitLab"
   },
   "autoReason_gitlab_followup": {
-    "message": "Комментарий к ранее назначенной задаче или запросу на ревью в GitLab"
+    "message": "Комментарий в GitLab, полученный в период назначения исполнителем"
   },
   "autoReason_gitlab_mentioned": {
     "message": "Личное упоминание в GitLab"

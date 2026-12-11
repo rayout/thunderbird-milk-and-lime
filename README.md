@@ -6,7 +6,7 @@ Light theme, sender avatars, tags & conversation styling.
 
 A light, lime-accented workspace for Thunderbird. Recognize the sender, see what matters, and keep your mail where it already lives.
 
-**Lime Mail Cards 0.5.11 · Milk & Lime 0.1.1 · MPL-2.0**  
+**Lime Mail Cards 0.5.12 · Milk & Lime 0.1.1 · MPL-2.0**  
 [Русский](README.ru.md) · [Quick start](#quick-start) · [Avatars](#faces-for-people-icons-for-services) · [Privacy](lime-mail-cards/PRIVACY.md) · [Validation](docs/VALIDATION.md)
 
 ![Milk & Lime with Lime Mail Cards and optional Conversations: sender images, visible tags and a three-message conversation](docs/screenshots/conversations-en.png)
@@ -94,7 +94,7 @@ Requires Node.js 22+, Python 3.9+ and `unzip`.
 
 ```sh
 python3 scripts/build.py
-XPI_FILE="$PWD/dist/lime-mail-cards-0.5.11.xpi" node --test lime-mail-cards/tests/*.test.cjs tests/*.test.cjs
+XPI_FILE="$PWD/dist/lime-mail-cards-0.5.12.xpi" node --test lime-mail-cards/tests/*.test.cjs tests/*.test.cjs
 (cd dist && sha256sum -c SHA256SUMS)
 ```
 
@@ -118,7 +118,7 @@ Built for Thunderbird. Conversations is an independent third-party project by it
 
 Enable local rules in Cards settings and configure exact sender addresses. Explicit assignments and review requests receive To do, direct mentions receive Personal, and Sentry alerts never automatically receive Important. Only supported generated service events, approved dated newsletters and weekly reports qualify as Noise. Sender lists are empty on a fresh install.
 
-Starting with 0.5.11, assignments and review requests with a recognized task ID also receive Personal. Later comments on the same Redmine issue, GitLab issue or merge request receive Personal even after reassignment. Add your Redmine login to the alias list to recognize current assignments without the original notification. Status changes alone do not count as comments.
+Assignments and review requests with a recognized task ID receive both To do and Personal. Comments receive Personal if you were an assignee when the message was sent or if you were mentioned directly. A review request alone does not subscribe you to follow-up comments. Add your Redmine login and GitLab display name to your aliases. GitLab assignment periods are inferred from available assignment and removal emails. Missing notifications can affect the result.
 
 Processing covers the last two months of received mail in working folders and new arrivals. Archives, junk, trash, sent mail and drafts are excluded. Only available local copies are read; a message is reconsidered when its local body becomes available. Read state and location are preserved. Manual tag removals persist and manual additions remain untouched. Hover an automatic tag to see its reason.
 

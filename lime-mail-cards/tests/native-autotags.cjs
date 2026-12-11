@@ -11,7 +11,7 @@ async function exercise(addonPath) {
  const config={enabled:true,gitlabSenders:['git@example.invalid'],redmineSenders:['tasks@example.invalid'],sentrySenders:['errors@example.invalid'],noiseSenders:['digest@example.invalid','errors@example.invalid'],newsletterTopics:['Science'],aliases:['@alex','Alex']};
  Services.prefs.setStringPref('extensions.limecards.autoTags',JSON.stringify(config));
  Services.prefs.clearUserPref('extensions.limecards.autoCorrections');
- Services.prefs.clearUserPref('extensions.limecards.assignedTopics');
+ Services.prefs.setStringPref('extensions.limecards.assignedTopics',JSON.stringify({legacy:1}));
  Services.prefs.clearUserPref('extensions.limecards.autoTagStatus');
  if(![...MailServices.accounts.allServers].length)MailServices.accounts.createLocalMailAccount();
  const root=MailServices.accounts.localFoldersServer.rootFolder;
@@ -42,10 +42,21 @@ async function exercise(addonPath) {
  const review=mr.replace('ID: 21','ID: 22');
  add('review','git@example.invalid','Review','Review requested.',review+'X-GitLab-NotificationReason: review_requested\n',inbox,2);
  add('reviewReply','git@example.invalid','Review comment',reply,review+discussion);
+ add('reviewMention','git@example.invalid','Mention',reply,review+discussion+'X-GitLab-NotificationReason: mentioned\n');
+ const cycle=issue.replace('ID: 21','ID: 23');
+ add('gap','git@example.invalid','During removal',reply,cycle+discussion,inbox,2);
+ add('active','git@example.invalid','While assigned',reply,cycle+discussion,inbox,4);
+ add('again','git@example.invalid','After reassignment',reply,cycle+discussion);
+ add('removed','git@example.invalid','Reassigned','Reassigned Issue 7\n\nhttps://git.example.invalid/issues/7\n\nAlex was removed as an assignee.',cycle,inbox,3);
+ add('firstAssignment','git@example.invalid','Assigned','First assignment',cycle+'X-GitLab-NotificationReason: assigned\n',inbox,5);
+ add('nextAssignment','git@example.invalid','Assigned','Next assignment',cycle+'X-GitLab-NotificationReason: assigned\n',inbox,1);
+ add('manual','git@example.invalid','Manual tag',reply,review+discussion);
  const redmine='X-Redmine-Host: tasks.example.invalid\nX-Redmine-Issue-Id: 20\nX-Redmine-Issue-Assignee: ALEX\n';
  const update='Задача #20 была обновлена (Sam).\n\nAny news?\n\n----------------------------------------\nSupport #20: Task\nhttps://tasks.example.invalid/issues/20\n----------------------------------------\nDetails';
  add('support','tasks@example.invalid','Support',update,redmine,inbox,1);
  add('reassigned','tasks@example.invalid','New assignee',update,redmine.replace('ALEX','Sam'));
+ add('noAssignee','tasks@example.invalid','No assignee',update,redmine.replace('X-Redmine-Issue-Assignee: ALEX\n',''));
+ add('redmineMention','tasks@example.invalid','Mention',update.replace('Any news?', '@alex, any news?'),redmine.replace('ALEX','Sam'));
  add('statusOnly','tasks@example.invalid','Status',update.replace('Any news?', 'Параметр Статус изменился на Закрыта'),redmine);
  const milestone='Milestone changed to Sprint (https://example.invalid/milestone/1)\n\n-- \nView it on GitLab: https://example.invalid/mr/1';
  add('milestone','git@example.invalid','Milestone update',milestone);
@@ -62,6 +73,10 @@ async function exercise(addonPath) {
  add('truncated','git@example.invalid','Pipeline success','x'.repeat(34000)+'\nRecovery after production outage','X-GitLab-Pipeline-Status: success\n');
  MailServices.tags.addTagForKey('important','Важное','#ff0000','');
  inbox.addKeywordsToMessages([samples.protected],'important');
+ inbox.addKeywordsToMessages([samples.reviewReply,samples.reassigned,samples.gap,samples.manual],'personal');
+ for(const name of ['reviewReply','reassigned','gap']){
+  samples[name].setStringProperty('lmcAutoTags',JSON.stringify({personal:name==='reassigned'?'redmine_followup':'gitlab_followup'}));
+ }
  samples.milestone.markRead(true);
  const before=Object.fromEntries(Object.entries(samples).map(([k,h])=>[k,h.isRead]));
  const file=Cc['@mozilla.org/file/local;1'].createInstance(Ci.nsIFile);file.initWithPath(addonPath);
@@ -116,10 +131,10 @@ async function exercise(addonPath) {
 (async()=>{const c=await connect(28291,process.env.THUNDERBIRD_TEST_PROFILE);try{
  const r=(await c.executeAsync('const done=arguments[arguments.length-1];('+exercise.toString()+')('+JSON.stringify(process.env.XPI_FILE)+').then(done,e=>done({error:String(e),stack:e.stack}));')).value;
  console.log(JSON.stringify(r,null,2));assert(!r.error,r.error);assert.equal(r.status.errors,0);
- for(const name of ['reply','reviewReply','support','reassigned'])assert.equal(r.tags[name],'personal',name);
+ for(const name of ['reply','support','reviewMention','redmineMention','active','again','manual'])assert.equal(r.tags[name],'personal',name);
  for(const name of ['assignment','review'])assert.deepEqual(r.tags[name].split(' ').sort(),['personal','todo'],name);
- for(const name of ['before','otherProject','otherKind','service','statusOnly'])assert.equal(r.tags[name],'',name);
- assert.equal(r.savedTopics,3);
+ for(const name of ['before','otherProject','otherKind','service','statusOnly','gap','reviewReply','reassigned','noAssignee'])assert.equal(r.tags[name],'',name);
+ assert.equal(r.savedTopics,2);
  assert(r.followupRemovalSurvived && r.followupAfterRestart);
  for(const key of ['milestone','digest','weekly'])assert.equal(r.tags[key],'noise',key);
  for(const [key,tag] of [['todo','todo'],['personal','personal'],['incident',''],['protected','important']])assert.equal(r.tags[key],tag,key);

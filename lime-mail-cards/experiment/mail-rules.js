@@ -31,7 +31,7 @@ var LimeMailRules = (() => {
       const issue = id('x-gitlab-issue-id');
       const mr = id('x-gitlab-mergerequest-id');
       if (project && Boolean(issue) !== Boolean(mr)) {
-        return {key: JSON.stringify([account, from, project, issue ? 'issue' : 'mr', issue || mr])};
+        return {gitlab:true, key: JSON.stringify([account, from, project, issue ? 'issue' : 'mr', issue || mr])};
       }
     }
     if (config.redmineSenders?.includes(from)) {
@@ -42,6 +42,25 @@ var LimeMailRules = (() => {
         const assigned = Boolean(assignee) && (config.aliases || []).some(alias => normalized(alias).replace(/^@/u, '') === assignee);
         return {key: JSON.stringify([account, from, host, 'redmine', issue]), assigned};
       }
+    }
+    return null;
+  }
+
+  // Only service notifications can change an assignment. A comment may quote their text.
+  function gitlabAssignment(message, config) {
+    const headers = message.headers;
+    const reason = normalized(headers['x-gitlab-notificationreason']);
+    if (reason === 'assigned') return true;
+    if (reason || headers['x-gitlab-discussion-id']) return null;
+    const lines = message.body.replace(/\r\n?/g, '\n').trim().split(/\n--[ \t]*\n/u)[0]
+      .split('\n').map(line => line.trim()).filter(Boolean);
+    const title = headers['x-gitlab-issue-id'] ? /^Reassigned Issue #?\d+$/u : /^Reassigned merge request !?\d+$/u;
+    if (!title.test(lines[0]) || !/^https?:\/\/\S+$/u.test(lines[1])) return null;
+    const names = [...config.aliases, ...config.identities].map(normalized).filter(Boolean);
+    for (const line of lines.slice(2)) {
+      if (line === 'All assignees were removed.') return false;
+      const removed = line.match(/^(.+) was removed as an assignee\.$/u);
+      if (removed && names.includes(normalized(removed[1]))) return false;
     }
     return null;
   }
@@ -141,5 +160,5 @@ var LimeMailRules = (() => {
     return none;
   }
 
-  return {classify, topicFor};
+  return {classify, topicFor, gitlabAssignment};
 })();
